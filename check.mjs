@@ -24,8 +24,9 @@ ok(/^User-agent: \*$/m.test(robots) && /^Allow: \/$/m.test(robots) && !/^Disallo
 ok(robots.includes(`Sitemap: ${SITE}sitemap.xml`) && robots.includes(`Sitemap: ${APP}sitemap.xml`), 'robots.txt names both sitemaps');
 ok([...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).join() === [SITE, APP].join(), 'the sitemap lists the root page and the calculator');
 if (live) {
-  const app = await get(APP), appMap = await get(APP + 'sitemap.xml');
-  ok(once(app, GOOGLE) && app.indexOf(GOOGLE) < app.indexOf('<style>'), 'the Google tag is in the head of the calculator, once');
+  const app = (await get(APP)).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ''), file = await get(APP + 'googleb5b79d93d2272940.html'), appMap = await get(APP + 'sitemap.xml');
+  ok(['<head>', GOOGLE, '</head>', '<body>'].every((t, i, all) => once(app, t) && (!i || app.indexOf(all[i - 1]) < app.indexOf(t))), 'the Google tag is between <head> and </head> in the source of the calculator, once');
+  ok(file.trimEnd() === 'google-site-verification: googleb5b79d93d2272940.html', 'the Google verification file is unchanged');
   ok(appMap.includes(`<loc>${APP}</loc>`), 'the calculator sitemap lists the calculator');
 } else {
   ok(!fs.existsSync(new URL('CNAME', import.meta.url)) && !fs.existsSync(new URL('one-wave-pro', import.meta.url)), 'no CNAME file and no one-wave-pro folder');
